@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>变法维新程序设计服务</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Fira+Code:wght@300;500;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--cyan:#00f0ff;--purple:#7b2ff7;--dark:#0a0a1a;--darker:#050510;--card:#0d0d2b;--text:#c0c0e0;--glow:0 0 20px rgba(0,240,255,0.15)}
+body{font-family:'Fira Code','Microsoft YaHei',monospace;background:var(--dark);color:var(--text);overflow-x:hidden;min-height:100vh}
+
+/* Matrix Rain Canvas */
+#matrixCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:0.12;pointer-events:none}
+
+/* Grid overlay */
+.grid-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background-image:linear-gradient(rgba(0,240,255,0.03)1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,0.03)1px,transparent 1px);background-size:60px 60px;z-index:0;pointer-events:none}
+
+/* Scanline */
+.scanline{position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,240,255,0.008)2px,rgba(0,240,255,0.008)4px);z-index:0;pointer-events:none}
+
+.content{position:relative;z-index:1}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;position:relative}
+.hero::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at center,rgba(0,240,255,0.06)0%,transparent 70%);pointer-events:none}
+.hero .badge{font-size:13px;color:var(--cyan);border:1px solid rgba(0,240,255,0.2);padding:6px 20px;border-radius:4px;background:rgba(0,240,255,0.05);margin-bottom:24px;letter-spacing:3px;text-transform:uppercase}
+.hero h1{font-family:'Orbitron',sans-serif;font-size:clamp(28px,6vw,64px);font-weight:900;color:#fff;text-shadow:0 0 40px rgba(0,240,255,0.3),0 0 80px rgba(0,240,255,0.1);line-height:1.2;margin-bottom:8px;letter-spacing:2px}
+.hero h1 .highlight{color:var(--cyan);text-shadow:0 0 30px rgba(0,240,255,0.5)}
+.hero .subtitle{font-size:clamp(14px,2vw,20px);color:rgba(255,255,255,0.6);margin-bottom:16px;font-weight:300;letter-spacing:4px}
+.hero .typing-line{font-size:clamp(13px,1.5vw,16px);color:rgba(0,240,255,0.7);height:28px;font-weight:300}
+.hero .typing-line .cursor{animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Stats */
+.stats{display:flex;gap:40px;margin:30px 0;flex-wrap:wrap;justify-content:center}
+.stat-item{text-align:center}
+.stat-item .num{font-family:'Orbitron',sans-serif;font-size:28px;color:var(--cyan);text-shadow:0 0 20px rgba(0,240,255,0.3)}
+.stat-item .label{font-size:12px;color:rgba(255,255,255,0.4);margin-top:4px;letter-spacing:2px}
+
+.btn-glow{display:inline-block;padding:14px 40px;background:linear-gradient(135deg,var(--cyan),var(--purple));color:#fff;border:none;border-radius:6px;font-family:'Fira Code',monospace;font-size:15px;cursor:pointer;text-decoration:none;transition:0.4s;text-shadow:0 0 10px rgba(0,240,255,0.3);font-weight:500;letter-spacing:1px}
+.btn-glow:hover{transform:translateY(-3px);box-shadow:0 0 40px rgba(0,240,255,0.3);filter:brightness(1.2)}
+
+.section{padding:80px 20px;max-width:1100px;margin:0 auto}
+.section-title{font-family:'Orbitron',sans-serif;font-size:clamp(20px,3vw,32px);color:#fff;text-align:center;margin-bottom:40px;letter-spacing:2px}
+.section-title .c{color:var(--cyan)}
+.section-title .bar{display:block;width:60px;height:3px;background:linear-gradient(90deg,var(--cyan),var(--purple));margin:12px auto 0;border-radius:2px}
+
+/* Services Grid */
+.service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:24px}
+.s-card{background:var(--card);border:1px solid rgba(0,240,255,0.1);border-radius:12px;overflow:hidden;transition:0.4s;position:relative}
+.s-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:0.4s}
+.s-card:hover::before{opacity:1}
+.s-card:hover{transform:translateY(-6px);border-color:rgba(0,240,255,0.25);box-shadow:0 10px 40px rgba(0,240,255,0.08)}
+.s-card img{width:100%;display:block;border-bottom:1px solid rgba(0,240,255,0.06)}
+.s-body{padding:20px}
+.s-body h3{font-size:16px;color:#fff;margin-bottom:10px;font-weight:500}
+.s-body .tag{display:inline-block;font-size:11px;padding:2px 10px;border-radius:3px;background:rgba(0,240,255,0.08);color:var(--cyan);margin-right:4px;margin-bottom:6px;border:1px solid rgba(0,240,255,0.1)}
+.s-body ul{list-style:none;margin:8px 0}
+.s-body li{font-size:13px;padding:3px 0;color:var(--text);opacity:0.8}
+.s-body li::before{content:'> ';color:var(--cyan);opacity:0.6}
+.s-price{display:inline-block;padding:4px 16px;background:linear-gradient(135deg,rgba(0,240,255,0.15),rgba(123,47,247,0.15));color:var(--cyan);border:1px solid rgba(0,240,255,0.2);border-radius:4px;font-family:'Orbitron',sans-serif;font-size:15px;margin-top:8px;text-shadow:0 0 10px rgba(0,240,255,0.2)}
+
+/* Terminal Section */
+.terminal{background:var(--darker);border:1px solid rgba(0,240,255,0.15);border-radius:8px;overflow:hidden;margin:40px auto;max-width:700px}
+.term-header{background:rgba(255,255,255,0.05);padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(0,240,255,0.1)}
+.term-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.term-dot.r{background:#ff5f56}
+.term-dot.y{background:#ffbd2e}
+.term-dot.g{background:#27c93f}
+.term-title{font-size:12px;color:rgba(255,255,255,0.3);margin-left:8px}
+.term-body{padding:16px;font-size:13px;line-height:1.8;min-height:120px}
+.term-body .prompt{color:var(--cyan)}
+.term-body .path{color:var(--purple)}
+.term-body .output{color:rgba(255,255,255,0.5)}
+.term-body .green{color:#27c93f}
+
+/* Order Form */
+.order-box{background:var(--card);border:1px solid rgba(0,240,255,0.12);border-radius:12px;padding:32px;max-width:580px;margin:0 auto}
+.order-box h3{font-family:'Orbitron',sans-serif;font-size:18px;color:#fff;text-align:center;margin-bottom:24px;letter-spacing:1px}
+.fg{margin-bottom:16px}
+.fg label{display:block;font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:6px;letter-spacing:1px}
+.fg input,.fg textarea,.fg select{width:100%;padding:12px 14px;background:var(--darker);border:1px solid rgba(0,240,255,0.12);border-radius:6px;color:#fff;font-family:'Fira Code',monospace;font-size:13px;transition:0.3s}
+.fg input:focus,.fg textarea:focus,.fg select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 15px rgba(0,240,255,0.08)}
+.fg textarea{resize:vertical;min-height:90px}
+
+/* Contact */
+.contact-box{background:var(--card);border:1px solid rgba(0,240,255,0.12);border-radius:12px;padding:32px;text-align:center;max-width:500px;margin:40px auto}
+.contact-box .wechat-id{font-family:'Orbitron',sans-serif;font-size:22px;color:var(--cyan);text-shadow:0 0 20px rgba(0,240,255,0.2);margin:10px 0;letter-spacing:3px}
+.contact-box .hint{font-size:12px;color:rgba(255,255,255,0.3)}
+
+.footer{text-align:center;padding:40px 20px;border-top:1px solid rgba(0,240,255,0.06);font-size:12px;color:rgba(255,255,255,0.2)}
+.footer .logo-text{font-family:'Orbitron',sans-serif;color:rgba(0,240,255,0.3);font-size:14px;letter-spacing:4px;margin-bottom:4px}
+
+@media(max-width:600px){.section{padding:50px 12px}.service-grid{grid-template-columns:1fr}.stats{gap:20px}.order-box{padding:20px}}
+</style>
+</head>
+<body>
+<canvas id="matrixCanvas"></canvas>
+<div class="grid-overlay"></div>
+<div class="scanline"></div>
+
+<div class="content">
+<section class="hero">
+<div class="badge">// SYSTEM ONLINE // EST.2026</div>
+<h1><span class="highlight">变法维新</span>程序设计服务</h1>
+<p class="subtitle">REFORM & INNOVATION · CODE SOLUTIONS</p>
+<div class="typing-line" id="typingLine">初始化系统... <span class="cursor">_</span></div>
+<div class="stats">
+<div class="stat-item"><div class="num" data-target="99">0</div><div class="label">% ⚡ 交付率</div></div>
+<div class="stat-item"><div class="num" data-target="3">0</div><div class="label">项 服务</div></div>
+<div class="stat-item"><div class="num" data-target="24">0</div><div class="label">h ⏱ 交付</div></div>
+</div>
+<a href="#order" class="btn-glow">⟹ 提交需求</a>
+</section>
+
+<section class="section" id="services">
+<h2 class="section-title">⟨ 服务<span class="c">矩阵</span> ⟩<span class="bar"></span></h2>
+<div class="service-grid">
+<div class="s-card">
+<img src="商品图1_Python脚本定制.png" alt="Python脚本定制">
+<div class="s-body">
+<h3>Python脚本定制 · 自动化办公</h3>
+<div><span class="tag">自动化</span><span class="tag">爬虫</span><span class="tag">数据处理</span></div>
+<ul><li>办公自动化 — Excel/PDF/邮件自动处理</li><li>网页爬虫 — 商品/行业数据采集</li><li>数据处理 — 清洗/可视化/报表</li><li>代码调试 — 报错修复优化</li></ul>
+<span class="s-price">¥50 / 起</span>
+</div></div>
+<div class="s-card">
+<img src="商品图2_Excel自动化.png" alt="Excel自动化">
+<div class="s-body">
+<h3>Excel自动化 · VBA宏代写</h3>
+<div><span class="tag">VBA</span><span class="tag">自动化</span><span class="tag">办公</span></div>
+<ul><li>VBA宏 — 一键完成重复操作</li><li>公式优化 — 复杂公式/条件格式</li><li>多表合并 — N个Excel一键汇总</li><li>处理 — PDF转Excel/大数据分析</li></ul>
+<span class="s-price">¥40 / 起</span>
+</div></div>
+<div class="s-card">
+<img src="商品图3_代写代码.png" alt="代写代码">
+<div class="s-body">
+<h3>代写代码 · 程序开发</h3>
+<div><span class="tag">Web</span><span class="tag">自动化</span><span class="tag">AI</span></div>
+<ul><li>网站开发 — 官网/博客/管理后台</li><li>自动化工具 — 签到/定时任务</li><li>数据分析 — 爬虫+清洗+可视化</li><li>课设/毕设 — Python/Web辅助</li></ul>
+<span class="s-price">¥80 / 起</span>
+</div></div>
+</div>
+</section>
+
+<section class="section">
+<h2 class="section-title">⟨ 系统<span class="c">终端</span> ⟩<span class="bar"></span></h2>
+<div class="terminal">
+<div class="term-header"><span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span><span class="term-title">user@bianfa-weixin:~$</span></div>
+<div class="term-body" id="terminalOutput">
+<div><span class="prompt">$</span> <span class="path">~/services</span> ./init.sh --mode=production</div>
+<div class="output">>>> 系统初始化完成...</div>
+<div class="output">>>> 3 项服务已加载</div>
+<div class="output">>>> 交付周期: 24h 内</div>
+<div class="green">✅ 系统就绪 · 等待需求输入...</div>
+</div></div>
+</section>
+
+<section class="section" id="order">
+<h2 class="section-title">⟨ 提交<span class="c">需求</span> ⟩<span class="bar"></span></h2>
+<div class="order-box">
+<form id="orderForm">
+<div class="fg">
+<label>// 选择服务类型</label>
+<select name="service" required>
+<option value="">—— 请选择 ——</option>
+<option value="python">Python脚本定制 ¥50起</option>
+<option value="excel">Excel自动化 ¥40起</option>
+<option value="code">代写代码 ¥80起</option>
+<option value="other">其他定制需求</option>
+</select></div>
+<div class="fg"><label>// 你的代号</label><input type="text" name="name" required placeholder="如何称呼你"></div>
+<div class="fg"><label>// 联系方式</label><input type="text" name="contact" required placeholder="微信号 / 手机号 / QQ"></div>
+<div class="fg"><label>// 需求描述</label><textarea name="requirement" required placeholder="详细描述你的需求，举例：我需要一个Python脚本，每天自动从某网站抓取价格数据..."></textarea></div>
+<div class="fg"><label>// 预算范围（可选）</label>
+<select name="budget"><option value="">未指定</option><option>50-100元</option><option>100-200元</option><option>200-500元</option><option>500+元</option></select></div>
+<button type="submit" class="btn-glow" style="width:100%">⟹ 提交 · 免费评估</button>
+<p style="text-align:center;color:rgba(255,255,255,0.2);font-size:11px;margin-top:10px">提交后我将在第一时间联系你</p>
+</form>
+<div id="orderSuccess" style="display:none;text-align:center;padding:20px">
+<div style="font-size:40px;margin-bottom:8px">⚡</div>
+<h3 style="color:var(--cyan)">需求已接收!</h3>
+<p style="color:rgba(255,255,255,0.5);font-size:13px;margin-top:8px">∑ 系统已记录你的需求，尽快与你联系</p>
+</div></div>
+</section>
+
+<section class="section">
+<div class="contact-box">
+<h3 style="font-family:'Orbitron',sans-serif;font-size:16px;color:#fff;letter-spacing:2px">⟨ 直连通道 ⟩</h3>
+<p style="color:rgba(255,255,255,0.4);font-size:13px;margin:8px 0">微信直连 · 最快响应</p>
+<div class="wechat-id">（你的微信号）</div>
+<p class="hint">添加时请注明"编程需求"</p>
+<p class="hint" style="margin-top:4px">免平台费 · 直接沟通 · 满意再付</p>
+</div>
+</section>
+
+<footer class="footer">
+<div class="logo-text">⟨ 变法维新程序设计服务 ⟩</div>
+<p>© 2026 · 专业编程解决方案 · 当天交付</p>
+</footer>
+</div>
+
+<script>
+// Matrix Rain
+(function(){const c=document.getElementById('matrixCanvas'),ctx=c.getContext('2d');let w,h,cols,drops=[],chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>/\\|{}[]()∑∫∏∂∆∇∧∨∩∪∈∋∀∃⟹⟨⟩⟪⟫';function resize(){w=c.width=window.innerWidth;h=c.height=window.innerHeight;cols=Math.floor(w/16);drops=Array(cols).fill(1)}resize();window.addEventListener('resize',resize);function draw(){ctx.fillStyle='rgba(10,10,26,0.05)';ctx.fillRect(0,0,w,h);ctx.font='14px monospace';for(let i=0;i<drops.length;i++){const ch=chars[Math.floor(Math.random()*chars.length)];ctx.fillStyle=`rgba(0,240,255,${0.3+Math.random()*0.5})`;ctx.fillText(ch,i*16,drops[i]*16);if(drops[i]*16>h&&Math.random()>0.975)drops[i]=0;drops[i]++}}setInterval(draw,50)})();
+
+// Typing Effect
+const lines=['初始化系统...','加载服务模块...','3项服务就绪','系统状态: ONLINE','等待你的需求...'];
+let idx=0;const el=document.getElementById('typingLine');
+setInterval(()=>{idx=(idx+1)%lines.length;el.innerHTML=lines[idx]+' <span class="cursor">_</span>'},2000);
+
+// Counter Animation
+document.querySelectorAll('.num').forEach(el=>{const target=parseInt(el.dataset.target);let current=0;const inc=Math.ceil(target/30);const t=setInterval(()=>{current+=inc;if(current>=target){current=target;clearInterval(t)}el.textContent=current},60)});
+
+// Order Form
+document.getElementById('orderForm').addEventListener('submit',function(e){e.preventDefault();const data={service:this.service.value,name:this.name.value,contact:this.contact.value,requirement:this.requirement.value,budget:this.budget.value,time:new Date().toLocaleString()};try{const orders=JSON.parse(localStorage.getItem('bfwx_orders')||'[]');orders.push(data);localStorage.setItem('bfwx_orders',JSON.stringify(orders));this.style.display='none';document.getElementById('orderSuccess').style.display='block'}catch(err){alert('提交失败，请直接联系我')}});
+</script>
+</body>
+</html>
